@@ -33,6 +33,10 @@ jobs:
             if (type) labels.push(`type: ${type.toLowerCase()}`);
             if (severity) labels.push(`severity: ${severity.toUpperCase()}`);
             if (component) labels.push(`component: ${component.toLowerCase()}`);
+            const source = read('Source');
+            const segment = read('Customer segment');
+            if (source) labels.push(`source: ${source.toLowerCase()}`);
+            if (segment) labels.push(`segment: ${segment.toLowerCase()}`);
 
             const { owner, repo } = context.repo;
             const existing = new Set((await github.paginate(github.rest.issues.listLabelsForRepo, { owner, repo }))
