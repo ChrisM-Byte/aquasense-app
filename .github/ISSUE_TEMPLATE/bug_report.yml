@@ -1,0 +1,56 @@
+name: Bug report
+description: Mirrors the ClickUp Bug Submission Form for the Agua Connect App.
+title: "AGUA-<id>: "
+labels: ["type: defect"]
+body:
+  - type: input
+    id: clickup
+    attributes:
+      label: ClickUp task ID
+      description: If the bug already exists in ClickUp, e.g. AGUA-18.
+      placeholder: AGUA-
+  - type: input
+    id: reporter
+    attributes:
+      label: Who are you?
+    validations:
+      required: true
+  - type: dropdown
+    id: report_type
+    attributes:
+      label: Report Type
+      options: ["Defect", "UI Refinement", "Outage", "Feature"]
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Report Source
+      options: ["Customer", "Internal"]
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Affected Environment
+      multiple: true
+      options: ["Web", "Mobile", "Desktop", "All", "Other"]
+  - type: dropdown
+    id: feature
+    attributes:
+      label: Product Feature
+      options: ["Core Product", "Inbox", "Dashboards", "Administration", "Integrations", "Filters", "Performance", "Payment Processing", "Login", "Search"]
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options: ["S1", "S2", "S3", "S4"]
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Go to ...\n2. Click ...\n3. See ..."
+    validations:
+      required: true
+  - type: input
+    id: links
+    attributes:
+      label: Related Links

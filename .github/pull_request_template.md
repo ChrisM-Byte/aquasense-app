@@ -1,18 +1,20 @@
-<!-- PR title: [Type] [AGUA-123] - Short description. Keep the AGUA ticket ID uppercase. -->
+## ClickUp task
 
-## What does this PR do?
+AGUA-<!-- task number, e.g. 22 -->
 
-## Why is this change needed?
+<!-- Title must start with the task ID, e.g. "AGUA-22: Add low filter-life notification" -->
 
-## How was it tested?
+## What changed
 
-## Checklist
+-
 
-- [ ] Code follows the style guide.
-- [ ] Tests added or updated where relevant.
-- [ ] Documentation updated where relevant.
-- [ ] CI checks pass.
+## Acceptance criteria
 
-## Linked work
+<!-- Copy from the ClickUp task -->
+- [ ]
 
-<!-- Add the ClickUp task URL. Only use a GitHub closing keyword with an actual GitHub issue reference. -->
+## Checks
+
+- [ ] `node --test` passes
+- [ ] Branch and title include the ClickUp task ID
+- [ ] `Fixes #<issue>` added if there is a GitHub issue

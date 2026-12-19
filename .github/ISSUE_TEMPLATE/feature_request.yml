@@ -1,0 +1,31 @@
+name: Feature request
+description: New capability for the Agua Connect App. Planning happens in ClickUp.
+title: "AGUA-<id>: "
+labels: ["type: feature"]
+body:
+  - type: input
+    id: clickup
+    attributes:
+      label: ClickUp task ID
+      placeholder: AGUA-
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options: ["Mobile app", "Firmware", "Cloud API", "Web portal"]
+  - type: dropdown
+    id: region
+    attributes:
+      label: Region
+      options: ["ANZ", "EMEA", "NA", "LATAM"]
+  - type: dropdown
+    id: segment
+    attributes:
+      label: Customer segment
+      options: ["Consumer", "Business"]
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and goal
+    validations:
+      required: true
