@@ -1,0 +1,9 @@
+/* AGUA-17: let button labels wrap instead of being cut off at high zoom. */
+.button {
+  font-size: 1rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: auto;
+}
