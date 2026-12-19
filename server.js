@@ -5,9 +5,24 @@ const http = require('node:http');
 // Fictional readings for the demo; this API does not connect to a sensor.
 const demoReading = { deviceId: 'demo-meter', litersToday: 42, demo: true };
 
+// Browser origins allowed to call the API (AGUA-40). Override with CORS_ORIGINS="https://a,https://b".
+const ALLOWED_ORIGINS = (process.env.CORS_ORIGINS ?? 'https://portal.aquasense.example')
+  .split(',').map((o) => o.trim()).filter(Boolean);
+
 function createServer() {
   return http.createServer((req, res) => {
     const path = req.url.split('?')[0];
+    const origin = req.headers.origin;
+    if (origin && ALLOWED_ORIGINS.includes(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+    }
+    if (req.method === 'OPTIONS' && (path === '/health' || path === '/api/usage')) {
+      res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+      res.writeHead(204);
+      return res.end();
+    }
+
     const send = (status, payload) => {
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify(payload));
