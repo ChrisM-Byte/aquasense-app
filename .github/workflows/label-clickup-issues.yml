@@ -19,8 +19,10 @@ jobs:
           script: |
             const body = context.payload.issue.body || '';
             const read = (field) => {
-              const m = body.match(new RegExp(`^${field}:[ \\t]*(.+)$`, 'mi'));
-              return m ? m[1].replace(/[^\p{L}\p{N} .-]/gu, '').trim() : '';
+              // Use the last match: the field lines ClickUp appends come after the description.
+              const all = [...body.matchAll(new RegExp(`^${field}:[ \\t]*(.+)$`, 'gmi'))];
+              const v = all.length ? all[all.length - 1][1] : '';
+              return v.replace(/[^\p{L}\p{N} -]/gu, '').trim();
             };
             const labels = [];
             const region = read('Region');
