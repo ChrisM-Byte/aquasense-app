@@ -28,6 +28,22 @@ test('AquaSense API serves health and synthetic usage', async (t) => {
 
   const method = await fetch(`${base}/api/usage`, { method: 'POST' });
   assert.equal(method.status, 405);
-  assert.equal(method.headers.get('allow'), 'GET');
+  assert.equal(method.headers.get('allow'), 'GET, HEAD');
   await method.json();
+});
+
+test('AGUA-37: HEAD returns 200 with no body for uptime monitors', async (t) => {
+  const server = createServer();
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise((resolve, reject) => {
+    server.close((err) => err ? reject(err) : resolve());
+  }));
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  for (const path of ['/health', '/api/usage']) {
+    const res = await fetch(`${base}${path}`, { method: 'HEAD' });
+    assert.equal(res.status, 200, `HEAD ${path}`);
+    assert.equal(await res.text(), '', `HEAD ${path} has no body`);
+  }
 });

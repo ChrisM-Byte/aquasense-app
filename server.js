@@ -10,11 +10,12 @@ function createServer() {
     const path = req.url.split('?')[0];
     const send = (status, payload) => {
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify(payload));
+      // HEAD gets the same status and headers as GET, but no body (uptime monitors use it).
+      res.end(req.method === 'HEAD' ? undefined : JSON.stringify(payload));
     };
     if (path !== '/health' && path !== '/api/usage') return send(404, { error: 'Not found' });
-    if (req.method !== 'GET') {
-      res.setHeader('Allow', 'GET');
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.setHeader('Allow', 'GET, HEAD');
       return send(405, { error: 'Method not allowed' });
     }
     return send(200, path === '/health' ? { status: 'ok' } : demoReading);
