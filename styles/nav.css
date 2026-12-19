@@ -1,0 +1,15 @@
+/* AGUA-16: one type scale for every navigation item. */
+:root {
+  --nav-font-size: 1rem;
+  --nav-font-size-small: 0.875rem;
+}
+
+.nav a,
+.nav button {
+  font-size: var(--nav-font-size);
+  line-height: 1.5;
+}
+
+.nav .nav-secondary a {
+  font-size: var(--nav-font-size-small);
+}
