@@ -1,0 +1,48 @@
+name: Label issues from ClickUp
+
+# ClickUp's "Create issue" automation can't set labels, so it writes the task's
+# fields into the issue body ("Region: ANZ"). This turns those lines into labels.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  label:
+    if: contains(github.event.issue.body, 'ClickUp task:')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const body = context.payload.issue.body || '';
+            const read = (field) => {
+              const m = body.match(new RegExp(`^${field}:[ \\t]*(.+)$`, 'mi'));
+              return m ? m[1].replace(/[^\p{L}\p{N} .-]/gu, '').trim() : '';
+            };
+            const labels = [];
+            const region = read('Region');
+            const type = read('Report Type');
+            const severity = read('Severity');
+            const component = read('Component');
+            if (region) labels.push(`region: ${region}`);
+            if (type) labels.push(`type: ${type.toLowerCase()}`);
+            if (severity) labels.push(`severity: ${severity.toUpperCase()}`);
+            if (component) labels.push(`component: ${component.toLowerCase()}`);
+
+            const { owner, repo } = context.repo;
+            const existing = new Set((await github.paginate(github.rest.issues.listLabelsForRepo, { owner, repo }))
+              .map((l) => l.name));
+            const toAdd = labels.filter((l) => existing.has(l));
+            if (toAdd.length) {
+              await github.rest.issues.addLabels({ owner, repo, issue_number: context.issue.number, labels: toAdd });
+            }
+
+            const milestones = await github.rest.issues.listMilestones({ owner, repo, state: 'open' });
+            const sprint = milestones.data.find((m) => m.title.startsWith('Sprint'));
+            if (sprint) {
+              await github.rest.issues.update({ owner, repo, issue_number: context.issue.number, milestone: sprint.number });
+            }
+            core.info(`Labels: ${toAdd.join(', ') || 'none'}; milestone: ${sprint ? sprint.title : 'none'}`);

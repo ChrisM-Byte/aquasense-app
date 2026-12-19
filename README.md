@@ -13,6 +13,7 @@ This repo mirrors the ClickUp *Product & Engineering* Space so work reads the sa
 | Task ID `AGUA-<n>` | Branch, commit and PR title prefix |
 | Custom fields (Report Type, Component, Region, Severity, Source, Customer segment, Release, Product Feature, Environment) | Labels: `type:`, `component:`, `region:`, `severity:`, `source:`, `segment:`, `release:`, `feature:`, `env:` |
 | Bug Submission Form | Issue template: Bug report |
+| New task created in ClickUp | GitHub issue `AGUA-<n>: <task name>`, created by the ClickUp automation and labelled by the *Label issues from ClickUp* workflow |
 | Status | Set in ClickUp; GitHub events move it (see below) |
 
 ## Workflow
