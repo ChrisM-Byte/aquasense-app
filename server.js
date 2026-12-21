@@ -24,7 +24,8 @@ function createServer() {
     }
 
     const send = (status, payload) => {
-      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+      // AGUA-70: tell browsers and proxies not to store responses, so usage is always current.
+      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
       // AGUA-58: HEAD gets the same status and headers as GET, but no body (uptime monitors use it).
       res.end(req.method === 'HEAD' ? undefined : JSON.stringify(payload));
     };
