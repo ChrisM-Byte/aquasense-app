@@ -28,6 +28,6 @@ test('AquaSense API serves health and synthetic usage', async (t) => {
 
   const method = await fetch(`${base}/api/usage`, { method: 'POST' });
   assert.equal(method.status, 405);
-  assert.equal(method.headers.get('allow'), 'GET');
+  assert.equal(method.headers.get('allow'), 'GET, HEAD');
   await method.json();
 });
