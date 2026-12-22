@@ -63,7 +63,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ID=$(echo "$TITLE" | grep -oE '^AGUA-[0-9]+')
-          BRANCH="feature/$ID-usage-in-gallons"
+          BRANCH="bugfix/$ID-usage-in-gallons"
           git checkout -b "$BRANCH"
           python3 .github/demo/apply-gallons-feature.py "$ID"
           if git diff --quiet && [ -z "$(git status --porcelain)" ]; then echo "Feature already in main; nothing to do"; exit 0; fi
