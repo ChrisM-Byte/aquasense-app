@@ -1,7 +1,7 @@
 name: Demo developer
 
 # Demo helper: plays the developer for the recorded demo.
-# When ClickUp creates a branch for a trailing-slash task (branch name contains AGUA-<n> and "slash"),
+# When a branch named with AGUA-<n> is created for the trailing-slash task (from GitHub or ClickUp),
 # this commits the fix and its test to that branch. You then open the pull request and merge it.
 on:
   create:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   fix:
-    if: github.event.ref_type == 'branch' && contains(github.event.ref, 'AGUA-') && (contains(github.event.ref, 'slash') || contains(github.event.ref, 'Slash'))
+    if: github.event.ref_type == 'branch' && contains(github.event.ref, 'AGUA-')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,6 +28,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ID=$(echo "$BRANCH" | grep -oE 'AGUA-[0-9]+' | head -1)
+          TITLE=$(gh api "repos/$REPO/issues?state=open&per_page=100" --jq "[.[] | select(.pull_request == null) | select(.title | startswith(\"$ID:\"))][0].title // empty")
+          echo "Issue title: $TITLE"
+          if ! echo "$BRANCH $TITLE" | grep -qi 'slash'; then echo "Not the trailing-slash bug; nothing to do"; exit 0; fi
           python3 .github/demo/apply-trailing-slash-fix.py "$ID"
           if git diff --quiet; then echo "Nothing to commit"; exit 0; fi
           node --test
