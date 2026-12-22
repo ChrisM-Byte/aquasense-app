@@ -1,44 +1,46 @@
 name: Demo developer
 
 # Demo helper: plays the developer for the recorded demo.
-# When a branch named with AGUA-<n> is created for the trailing-slash task (from GitHub or ClickUp),
-# this commits the fix and its test to that branch. You then open the pull request and merge it.
+# When the ClickUp automation opens the GitHub issue for the trailing-slash bug (title "AGUA-<n>: ...slash..."),
+# this creates a branch named with the task ID, commits the fix and its test, and opens a pull request
+# that fixes the issue. You only press Merge; ClickUp then moves the task to QA.
 on:
-  create:
+  issues:
+    types: [opened]
 
 permissions:
   contents: write
+  pull-requests: write
   issues: read
 
 jobs:
   fix:
-    if: github.event.ref_type == 'branch' && contains(github.event.ref, 'AGUA-')
+    if: startsWith(github.event.issue.title, 'AGUA-') && contains(github.event.issue.title, 'lash')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.ref }}
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Commit the fix as the developer
+      - name: Branch, fix, test, commit and open the pull request
         env:
-          BRANCH: ${{ github.event.ref }}
-          REPO: ${{ github.repository }}
+          TITLE: ${{ github.event.issue.title }}
+          ISSUE: ${{ github.event.issue.number }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          ID=$(echo "$BRANCH" | grep -oE 'AGUA-[0-9]+' | head -1)
-          TITLE=$(gh api "repos/$REPO/issues?state=open&per_page=100" --jq "[.[] | select(.pull_request == null) | select(.title | startswith(\"$ID:\"))][0].title // empty")
-          echo "Issue title: $TITLE"
-          if ! echo "$BRANCH $TITLE" | grep -qi 'slash'; then echo "Not the trailing-slash bug; nothing to do"; exit 0; fi
+          ID=$(echo "$TITLE" | grep -oE '^AGUA-[0-9]+')
+          BRANCH="bugfix/$ID-accept-trailing-slashes"
+          git checkout -b "$BRANCH"
           python3 .github/demo/apply-trailing-slash-fix.py "$ID"
-          if git diff --quiet; then echo "Nothing to commit"; exit 0; fi
+          if git diff --quiet; then echo "Fix already in main; nothing to do"; exit 0; fi
           node --test
-          ISSUE=$(gh api "repos/$REPO/issues?state=open&per_page=100" --jq "[.[] | select(.pull_request == null) | select(.title | startswith(\"$ID:\"))][0].number // empty")
-          BODY="The API now treats /api/usage/ and /health/ the same as the paths without a trailing slash. Tests: node --test passes."
-          if [ -n "$ISSUE" ]; then BODY=$(printf '%s\n\nFixes #%s' "$BODY" "$ISSUE"); fi
           git config user.name "AquaSense Dev (demo)"
           git config user.email "demo-dev@users.noreply.github.com"
           git add -A
-          git commit -m "$ID: Accept trailing slashes on usage and health routes" -m "$BODY"
-          git push origin "HEAD:$BRANCH"
+          git commit -m "$ID: Accept trailing slashes on usage and health routes"
+          git push origin "$BRANCH"
+          BODY=$(printf 'ClickUp task: **%s**\n\nThe API now treats `/api/usage/` and `/health/` the same as the paths without a trailing slash, so integrations that add a slash get their usage data. Paths without a slash are unchanged.\n\nTests: `node --test` passes (new trailing-slash test).\n\nFixes #%s' "$ID" "$ISSUE")
+          gh pr create --base main --head "$BRANCH" --title "$ID: Accept trailing slashes on usage and health routes" --body "$BODY" \
+            || echo "::warning::Could not open the pull request automatically. Enable Settings > Actions > General > 'Allow GitHub Actions to create and approve pull requests', or use GitHub's Compare & pull request button."
