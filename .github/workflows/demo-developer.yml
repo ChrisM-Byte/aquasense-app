@@ -34,7 +34,7 @@ jobs:
           BRANCH="bugfix/$ID-accept-trailing-slashes"
           git checkout -b "$BRANCH"
           python3 .github/demo/apply-trailing-slash-fix.py "$ID"
-          if git diff --quiet; then echo "Fix already in main; nothing to do"; exit 0; fi
+          if [ -z "$(git status --porcelain)" ]; then echo "Fix already in main; nothing to do"; exit 0; fi
           node --test
           git config user.name "AquaSense Dev (demo)"
           git config user.email "demo-dev@users.noreply.github.com"
@@ -44,3 +44,35 @@ jobs:
           BODY=$(printf 'ClickUp task: **%s**\n\nThe API now treats `/api/usage/` and `/health/` the same as the paths without a trailing slash, so integrations that add a slash get their usage data. Paths without a slash are unchanged.\n\nTests: `node --test` passes (new trailing-slash test).\n\nFixes #%s' "$ID" "$ISSUE")
           gh pr create --base main --head "$BRANCH" --title "$ID: Accept trailing slashes on usage and health routes" --body "$BODY" \
             || echo "::warning::Could not open the pull request automatically. Enable Settings > Actions > General > 'Allow GitHub Actions to create and approve pull requests', or use GitHub's Compare & pull request button."
+
+  # Second demo story: a feature request for usage in US gallons (title contains "gallon").
+  feature-gallons:
+    if: startsWith(github.event.issue.title, 'AGUA-') && contains(github.event.issue.title, 'allon')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Branch, build, test, commit and open the pull request
+        env:
+          TITLE: ${{ github.event.issue.title }}
+          ISSUE: ${{ github.event.issue.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ID=$(echo "$TITLE" | grep -oE '^AGUA-[0-9]+')
+          BRANCH="feature/$ID-usage-in-gallons"
+          git checkout -b "$BRANCH"
+          python3 .github/demo/apply-gallons-feature.py "$ID"
+          if git diff --quiet && [ -z "$(git status --porcelain)" ]; then echo "Feature already in main; nothing to do"; exit 0; fi
+          node --test
+          git config user.name "AquaSense Dev (demo)"
+          git config user.email "demo-dev@users.noreply.github.com"
+          git add -A
+          git commit -m "$ID: Show water usage in US gallons"
+          git push origin "$BRANCH"
+          BODY=$(printf 'ClickUp task: **%s**\n\n`/api/usage?units=gallons` now returns usage in US gallons (`gallonsToday`) alongside litres, so North American customers see the unit they use. The default response is unchanged.\n\nTests: `node --test` passes (new gallons test).\n\nFixes #%s' "$ID" "$ISSUE")
+          gh pr create --base main --head "$BRANCH" --title "$ID: Show water usage in US gallons" --body "$BODY" \
+            || echo "::warning::Could not open the pull request automatically. Use GitHub's Compare & pull request button."
