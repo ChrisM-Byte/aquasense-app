@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  issues: read
 
 jobs:
   fix:
@@ -20,54 +21,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Apply the trailing-slash fix
+      - name: Commit the fix as the developer
         env:
           BRANCH: ${{ github.event.ref }}
+          REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: |
           ID=$(echo "$BRANCH" | grep -oE 'AGUA-[0-9]+' | head -1)
-          if grep -q "replace(/\\\\/+\$/" server.js; then echo "Fix already present"; exit 0; fi
-          python3 - "$ID" <<'PY'
-          import sys
-          tid = sys.argv[1]
-          p = 'server.js'; s = open(p).read()
-          old = "    const path = req.url.split('?')[0];\n"
-          new = f"    // {tid}: treat /api/usage/ and /health/ the same as the paths without a trailing slash.\n    const path = req.url.split('?')[0].replace(/\\/+$/, '') || '/';\n"
-          assert s.count(old) == 1, 'path line not found'
-          open(p, 'w').write(s.replace(old, new))
-          open('server.trailing-slash.test.js', 'w').write(f"""'use strict';
-
-          const assert = require('node:assert/strict');
-          const {{ once }} = require('node:events');
-          const {{ test }} = require('node:test');
-          const {{ createServer }} = require('./server');
-
-          test('{tid}: trailing slash returns the same response as no slash', async (t) => {{
-            const server = createServer();
-            server.listen(0, '127.0.0.1');
-            await once(server, 'listening');
-            t.after(() => new Promise((resolve, reject) => {{
-              server.close((err) => err ? reject(err) : resolve());
-            }}));
-            const base = `http://127.0.0.1:${{server.address().port}}`;
-            for (const path of ['/api/usage', '/health']) {{
-              const plain = await fetch(`${{base}}${{path}}`);
-              const slash = await fetch(`${{base}}${{path}}/`);
-              assert.equal(slash.status, 200, `${{path}}/ returns 200`);
-              assert.deepEqual(await slash.json(), await plain.json(), `${{path}}/ matches ${{path}}`);
-            }}
-          }});
-          """.replace('\n          ', '\n'))
-          PY
+          python3 .github/demo/apply-trailing-slash-fix.py "$ID"
+          if git diff --quiet; then echo "Nothing to commit"; exit 0; fi
           node --test
-          ISSUE=$(gh api "repos/${{ github.repository }}/issues?state=open&per_page=100" --jq "[.[] | select(.pull_request == null) | select(.title | startswith(\"$ID:\"))][0].number // empty")
+          ISSUE=$(gh api "repos/$REPO/issues?state=open&per_page=100" --jq "[.[] | select(.pull_request == null) | select(.title | startswith(\"$ID:\"))][0].number // empty")
+          BODY="The API now treats /api/usage/ and /health/ the same as the paths without a trailing slash. Tests: node --test passes."
+          if [ -n "$ISSUE" ]; then BODY=$(printf '%s\n\nFixes #%s' "$BODY" "$ISSUE"); fi
           git config user.name "AquaSense Dev (demo)"
           git config user.email "demo-dev@users.noreply.github.com"
           git add -A
-          MSG="$ID: Accept trailing slashes on usage and health routes"
-          BODY="The API now treats /api/usage/ and /health/ the same as the paths without a trailing slash. Tests: node --test passes."
-          if [ -n "$ISSUE" ]; then BODY="$BODY
-
-          Fixes #$ISSUE"; fi
-          git commit -m "$MSG" -m "$BODY"
+          git commit -m "$ID: Accept trailing slashes on usage and health routes" -m "$BODY"
           git push origin "HEAD:$BRANCH"
