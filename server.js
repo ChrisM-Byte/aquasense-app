@@ -12,6 +12,8 @@ const ALLOWED_ORIGINS = (process.env.CORS_ORIGINS ?? 'https://portal.aquasense.e
 function createServer() {
   return http.createServer((req, res) => {
     const path = req.url.split('?')[0];
+    // AGUA-76: stop browsers guessing content types (security scan requirement).
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     const origin = req.headers.origin;
     if (origin && ALLOWED_ORIGINS.includes(origin)) {
       res.setHeader('Access-Control-Allow-Origin', origin);
