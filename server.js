@@ -1,6 +1,7 @@
 'use strict';
 
 const http = require('node:http');
+const { randomUUID } = require('node:crypto');
 
 // Fictional readings for the demo; this API does not connect to a sensor.
 const demoReading = { deviceId: 'demo-meter', litersToday: 42, demo: true };
@@ -12,6 +13,8 @@ const ALLOWED_ORIGINS = (process.env.CORS_ORIGINS ?? 'https://portal.aquasense.e
 function createServer() {
   return http.createServer((req, res) => {
     const path = req.url.split('?')[0];
+    // AGUA-82: a unique ID on every response, so customers can quote it and Support can trace the request.
+    res.setHeader('X-Request-Id', randomUUID());
     // AGUA-76: stop browsers guessing content types (security scan requirement).
     res.setHeader('X-Content-Type-Options', 'nosniff');
     const origin = req.headers.origin;
