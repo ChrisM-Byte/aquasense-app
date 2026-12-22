@@ -11,7 +11,8 @@ const ALLOWED_ORIGINS = (process.env.CORS_ORIGINS ?? 'https://portal.aquasense.e
 
 function createServer() {
   return http.createServer((req, res) => {
-    const path = req.url.split('?')[0];
+    // AGUA-115: treat /api/usage/ and /health/ the same as the paths without a trailing slash.
+    const path = req.url.split('?')[0].replace(/\/+$/, '') || '/';
     // AGUA-76: stop browsers guessing content types (security scan requirement).
     res.setHeader('X-Content-Type-Options', 'nosniff');
     const origin = req.headers.origin;
